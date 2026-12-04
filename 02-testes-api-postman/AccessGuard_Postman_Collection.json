@@ -1,0 +1,891 @@
+{
+  "info": {
+    "_postman_id": "accessguard-api-collection",
+    "name": "AccessGuard API Collection",
+    "description": "Testes automatizados da API REST do AccessGuard (IAM) - RBAC, Força Bruta, Auditoria",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "igor"
+  },
+  "cookieJar": [],
+  "item": [
+    {
+      "name": "01 - Autenticação & Segurança",
+      "item": [
+        {
+          "name": "CT-API-001: POST /api/auth/login como ADMIN",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@accessguard.com\",\n  \"password\": \"Admin@123\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/auth/login",
+              "host": ["{{base_url}}"],
+              "path": ["api", "auth", "login"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Response é JSON válido', function () { pm.response.to.be.json; });",
+                  "pm.test('Retorna token JWT', function () {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.token).to.be.a('string').and.not.empty;",
+                  "  pm.expect(json.type).to.eql('Bearer');",
+                  "  pm.expect(json.expiresIn).to.be.a('number').and.greaterThan(0);",
+                  "  pm.expect(json.user).to.be.an('object');",
+                  "  pm.expect(json.user.email).to.eql('admin@accessguard.com');",
+                  "  pm.expect(json.user.role).to.eql('ADMIN');",
+                  "});",
+                  "pm.test('Ausência de senhaHash na resposta', function () {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json).to.not.have.property('senhaHash');",
+                  "  pm.expect(json.user).to.not.have.property('senhaHash');",
+                  "});",
+                  "pm.test('Salva admin_token no environment', function () {",
+                  "  pm.environment.set('admin_token', pm.response.json().token);",
+                  "});",
+                  "pm.test('Extrai e salva JSESSIONID', function () {",
+                  "  const setCookie = pm.response.headers.get('Set-Cookie');",
+                  "  if (setCookie) {",
+                  "    const match = setCookie.match(/JSESSIONID=([^;]+)/);",
+                  "    if (match) {",
+                  "      pm.environment.set('jsessionid', match[1]);",
+                  "    }",
+                  "  }",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "CT-API-002: POST /api/auth/login como AUDITOR",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"auditor@accessguard.com\",\n  \"password\": \"Auditor@123\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/auth/login",
+              "host": ["{{base_url}}"],
+              "path": ["api", "auth", "login"]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "pm.request.headers.remove('Cookie');"
+                ],
+                "type": "text/javascript"
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Response é JSON válido', function () { pm.response.to.be.json; });",
+                  "pm.test('Retorna token JWT', function () {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.token).to.be.a('string').and.not.empty;",
+                  "  pm.expect(json.type).to.eql('Bearer');",
+                  "  pm.expect(json.expiresIn).to.be.a('number').and.greaterThan(0);",
+                  "  pm.expect(json.user).to.be.an('object');",
+                  "  pm.expect(json.user.email).to.eql('auditor@accessguard.com');",
+                  "  pm.expect(json.user.role).to.eql('AUDITOR');",
+                  "});",
+                  "pm.test('Ausência de senhaHash na resposta', function () {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json).to.not.have.property('senhaHash');",
+                  "  pm.expect(json.user).to.not.have.property('senhaHash');",
+                  "});",
+                  "pm.test('Salva auditor_token no environment', function () {",
+                  "  pm.environment.set('auditor_token', pm.response.json().token);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "CT-API-003: POST /api/auth/login como COLABORADOR",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"colab@accessguard.com\",\n  \"password\": \"Colab@123\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/auth/login",
+              "host": ["{{base_url}}"],
+              "path": ["api", "auth", "login"]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "pm.request.headers.remove('Cookie');"
+                ],
+                "type": "text/javascript"
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Response é JSON válido', function () { pm.response.to.be.json; });",
+                  "pm.test('Retorna token JWT', function () {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.token).to.be.a('string').and.not.empty;",
+                  "  pm.expect(json.type).to.eql('Bearer');",
+                  "  pm.expect(json.expiresIn).to.be.a('number').and.greaterThan(0);",
+                  "  pm.expect(json.user).to.be.an('object');",
+                  "  pm.expect(json.user.email).to.eql('colab@accessguard.com');",
+                  "  pm.expect(json.user.role).to.eql('COLABORADOR');",
+                  "});",
+                  "pm.test('Ausência de senhaHash na resposta', function () {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json).to.not.have.property('senhaHash');",
+                  "  pm.expect(json.user).to.not.have.property('senhaHash');",
+                  "});",
+                  "pm.test('Salva colab_token no environment', function () {",
+                  "  pm.environment.set('colab_token', pm.response.json().token);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "CT-API-004: POST /api/auth/login com senha inválida",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@accessguard.com\",\n  \"password\": \"senha_errada\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/auth/login",
+              "host": ["{{base_url}}"],
+              "path": ["api", "auth", "login"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 401 Unauthorized', function () { pm.response.to.have.status(401); });",
+                  "pm.test('Response é JSON válido', function () { pm.response.to.be.json; });",
+                  "pm.test('Retorna erro de credenciais inválidas', function () {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.status).to.eql(401);",
+                  "  pm.expect(json.error).to.eql('Unauthorized');",
+                  "  pm.expect(json.message).to.include('inválidas');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "CT-API-005: POST /api/auth/validate com token válido",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/auth/validate",
+              "host": ["{{base_url}}"],
+              "path": ["api", "auth", "validate"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Response é JSON válido', function () { pm.response.to.be.json; });",
+                  "pm.test('Retorna informações do usuário', function () {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.id).to.eql(9);",
+                  "  pm.expect(json.email).to.eql('admin@accessguard.com');",
+                  "  pm.expect(json.nome).to.eql('Administrador');",
+                  "  pm.expect(json.role).to.eql('ADMIN');",
+                  "});",
+                  "pm.test('Ausência de senhaHash na resposta', function () {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json).to.not.have.property('senhaHash');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "CT-API-006: Acesso a /api/perfil sem token Bearer",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/perfil",
+              "host": ["{{base_url}}"],
+              "path": ["api", "perfil"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 401 Unauthorized', function () { pm.response.to.have.status(401); });",
+                  "pm.test('Response é JSON válido', function () { pm.response.to.be.json; });",
+                  "pm.test('Retorna erro de credenciais ausentes', function () {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.status).to.eql(401);",
+                  "  pm.expect(json.error).to.eql('Unauthorized');",
+                  "  pm.expect(json.message).to.include('ausentes');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "02 - Controle de Acesso (RBAC)",
+      "item": [
+        {
+          "name": "CT-API-007: GET /api/admin/usuarios com token COLABORADOR",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{colab_token}}"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/admin/usuarios",
+              "host": ["{{base_url}}"],
+              "path": ["api", "admin", "usuarios"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 403 Forbidden', function () { pm.response.to.have.status(403); });",
+                  "pm.test('Response é JSON válido', function () { pm.response.to.be.json; });",
+                  "pm.test('Retorna erro de acesso negado', function () {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.status).to.eql(403);",
+                  "  pm.expect(json.error).to.eql('Forbidden');",
+                  "  pm.expect(json.message).to.eql('Acesso negado');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "CT-API-008: GET /api/admin/usuarios com token AUDITOR",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{auditor_token}}"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/admin/usuarios",
+              "host": ["{{base_url}}"],
+              "path": ["api", "admin", "usuarios"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 403 Forbidden', function () { pm.response.to.have.status(403); });",
+                  "pm.test('Response é JSON válido', function () { pm.response.to.be.json; });",
+                  "pm.test('Retorna erro de acesso negado', function () {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.status).to.eql(403);",
+                  "  pm.expect(json.error).to.eql('Forbidden');",
+                  "  pm.expect(json.message).to.eql('Acesso negado');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "CT-API-009: GET /api/auditoria com token COLABORADOR",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{colab_token}}"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/auditoria",
+              "host": ["{{base_url}}"],
+              "path": ["api", "auditoria"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 403 Forbidden', function () { pm.response.to.have.status(403); });",
+                  "pm.test('Response é JSON válido', function () { pm.response.to.be.json; });",
+                  "pm.test('Retorna erro de acesso negado', function () {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.status).to.eql(403);",
+                  "  pm.expect(json.error).to.eql('Forbidden');",
+                  "  pm.expect(json.message).to.eql('Acesso negado');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "CT-API-010: GET /api/auditoria com token AUDITOR",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{auditor_token}}"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/auditoria",
+              "host": ["{{base_url}}"],
+              "path": ["api", "auditoria"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Response é JSON válido', function () { pm.response.to.be.json; });",
+                  "pm.test('Retorna lista paginada de logs', function () {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json).to.have.property('content').that.is.an('array');",
+                  "  pm.expect(json).to.have.property('page').that.is.a('number');",
+                  "  pm.expect(json).to.have.property('size').that.is.a('number');",
+                  "  pm.expect(json).to.have.property('totalElements').that.is.a('number');",
+                  "  pm.expect(json).to.have.property('totalPages').that.is.a('number');",
+                  "});",
+                  "pm.test('Cada log tem campos obrigatórios', function () {",
+                  "  const json = pm.response.json();",
+                  "  if (json.content && json.content.length > 0) {",
+                  "    const log = json.content[0];",
+                  "    pm.expect(log).to.have.property('id');",
+                  "    pm.expect(log).to.have.property('usuarioEmail');",
+                  "    pm.expect(log).to.have.property('ip');",
+                  "    pm.expect(log).to.have.property('evento');",
+                  "    pm.expect(log).to.have.property('detalhes');",
+                  "    pm.expect(log).to.have.property('criadoEm');",
+                  "  }",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "03 - Gestão de Usuários, Força Bruta e Auditoria",
+      "item": [
+        {
+          "name": "CT-API-011: POST /api/admin/usuarios criando usuário de teste como ADMIN",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "const timestamp = Date.now();",
+                  "const testEmail = `teste.api.${timestamp}@accessguard.com`;",
+                  "pm.environment.set('test_user_email', testEmail);",
+                  "pm.environment.set('test_user_password', 'Teste@123');",
+                  "pm.environment.set('test_user_name', 'Usuario Teste API');"
+                ],
+                "type": "text/javascript"
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 201 Created', function () { pm.response.to.have.status(201); });",
+                  "pm.test('Response é JSON válido', function () { pm.response.to.be.json; });",
+                  "pm.test('Retorna usuário criado com ID', function () {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.id).to.be.a('number').and.greaterThan(0);",
+                  "  pm.expect(json.email).to.eql(pm.environment.get('test_user_email'));",
+                  "  pm.expect(json.nome).to.eql(pm.environment.get('test_user_name'));",
+                  "  pm.expect(json.role).to.eql('COLABORADOR');",
+                  "  pm.expect(json.status).to.eql('ATIVO');",
+                  "  pm.expect(json.tentativasFalha).to.eql(0);",
+                  "});",
+                  "pm.test('Ausência de senhaHash na resposta', function () {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json).to.not.have.property('senhaHash');",
+                  "});",
+                  "pm.test('Salva created_user_id no environment', function () {",
+                  "  pm.environment.set('created_user_id', pm.response.json().id.toString());",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              },
+              {
+                "key": "Cookie",
+                "value": "JSESSIONID={{jsessionid}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{test_user_email}}\",\n  \"senha\": \"{{test_user_password}}\",\n  \"nome\": \"{{test_user_name}}\",\n              \"role\": \"COLABORADOR\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/admin/usuarios",
+              "host": ["{{base_url}}"],
+              "path": ["api", "admin", "usuarios"]
+            }
+          }
+        },
+        {
+          "name": "CT-API-012: 3 tentativas de login falhas + desbloqueio",
+          "item": [
+            {
+              "name": "CT-API-012a: 1ª tentativa falha",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"{{test_user_email}}\",\n  \"password\": \"senha_errada_1\"\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/api/auth/login",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "auth", "login"]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('Status 401 Unauthorized', function () { pm.response.to.have.status(401); });"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ]
+            },
+            {
+              "name": "CT-API-012b: 2ª tentativa falha",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"{{test_user_email}}\",\n  \"password\": \"senha_errada_2\"\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/api/auth/login",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "auth", "login"]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('Status 401 Unauthorized', function () { pm.response.to.have.status(401); });"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ]
+            },
+            {
+              "name": "CT-API-012c: 3ª tentativa falha (bloqueia conta)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"{{test_user_email}}\",\n  \"password\": \"senha_errada_3\"\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/api/auth/login",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "auth", "login"]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('Status 401 Unauthorized', function () { pm.response.to.have.status(401); });"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ]
+            },
+            {
+              "name": "CT-API-012d: Tentativa com senha correta após bloqueio (deve falhar)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"{{test_user_email}}\",\n  \"password\": \"{{test_user_password}}\"\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/api/auth/login",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "auth", "login"]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('Status 401 Unauthorized (conta bloqueada)', function () { pm.response.to.have.status(401); });"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ]
+            },
+            {
+              "name": "CT-API-012e: Desbloqueio via POST /api/admin/usuarios/{{created_user_id}}/desbloquear como ADMIN",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{admin_token}}"
+                  },
+                  {
+                    "key": "Cookie",
+                    "value": "JSESSIONID={{jsessionid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/admin/usuarios/{{created_user_id}}/desbloquear",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "admin", "usuarios", "{{created_user_id}}", "desbloquear"]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });",
+                      "pm.test('Response é JSON válido', function () { pm.response.to.be.json; });",
+                      "pm.test('Usuário desbloqueado e contador zerado', function () {",
+                      "  const json = pm.response.json();",
+                      "  pm.expect(json.status).to.eql('ATIVO');",
+                      "  pm.expect(json.tentativasFalha).to.eql(0);",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ]
+            },
+            {
+              "name": "CT-API-012f: Login com senha correta após desbloqueio (deve funcionar)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"{{test_user_email}}\",\n  \"password\": \"{{test_user_password}}\"\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/api/auth/login",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "auth", "login"]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });",
+                      "pm.test('Retorna token JWT válido', function () {",
+                      "  const json = pm.response.json();",
+                      "  pm.expect(json.token).to.be.a('string').and.not.empty;",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "CT-API-013: GET /api/auditoria como ADMIN validando registros de eventos",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/auditoria?size=100",
+              "host": ["{{base_url}}"],
+              "path": ["api", "auditoria"],
+              "query": [
+                {
+                  "key": "size",
+                  "value": "100"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Response é JSON válido', function () { pm.response.to.be.json; });",
+                  "pm.test('Retorna lista paginada de logs', function () {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json).to.have.property('content').that.is.an('array');",
+                  "  pm.expect(json.content.length).to.be.greaterThan(0);",
+                  "});",
+                  "pm.test('Contém eventos de segurança esperados', function () {",
+                  "  const json = pm.response.json();",
+                  "  const eventos = json.content.map(log => log.evento);",
+                  "  pm.expect(eventos).to.include('LOGIN_FALHA');",
+                  "  pm.expect(eventos).to.include('CONTA_BLOQUEADA');",
+                  "  pm.expect(eventos).to.include('LOGIN_SUCESSO');",
+                  "});",
+                  "pm.test('Cada log tem campos obrigatórios', function () {",
+                  "  const json = pm.response.json();",
+                  "  const log = json.content[0];",
+                  "  pm.expect(log).to.have.property('id');",
+                  "  pm.expect(log).to.have.property('usuarioEmail');",
+                  "  pm.expect(log).to.have.property('ip');",
+                  "  pm.expect(log).to.have.property('evento');",
+                  "  pm.expect(log).to.have.property('detalhes');",
+                  "  pm.expect(log).to.have.property('criadoEm');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "CT-API-014: DELETE /api/admin/usuarios/{{created_user_id}} limpando usuário de teste",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "JSESSIONID={{jsessionid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/admin/usuarios/{{created_user_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["api", "admin", "usuarios", "{{created_user_id}}"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200 OK ou 204 No Content', function () {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([200, 204]);",
+                  "});",
+                  "pm.test('Usuário removido (verificação via GET)', function (done) {",
+                  "  pm.sendRequest({",
+                  "    url: pm.environment.get('base_url') + '/api/admin/usuarios/' + pm.environment.get('created_user_id'),",
+                  "    method: 'GET',",
+                  "    header: { 'Authorization': 'Bearer ' + pm.environment.get('admin_token') }",
+                  "  }, function (err, res) {",
+                  "    pm.expect(res.code).to.eql(404);",
+                  "    done();",
+                  "  });",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "variable": [],
+  "protocolProfileBehavior": {}
+}
