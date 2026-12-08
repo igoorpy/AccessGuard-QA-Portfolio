@@ -1,94 +1,91 @@
 # AccessGuard-QA-Portfolio
 
-Portfólio de Qualidade de Software demonstrando uma estratégia completa de testes em camadas aplicada ao **AccessGuard** — sistema IAM (Identity & Access Management) com RBAC, proteção contra força bruta e trilha de auditoria.
+Portfólio de Qualidade de Software demonstrando uma estratégia completa de testes em camadas aplicada ao [**AccessGuard**](https://github.com/igoorpy/AccessGuard) — sistema corporativo de IAM (Identity & Access Management) com RBAC, proteção contra força bruta e trilha de auditoria.
 
 ---
 
 ## Visão Geral da Arquitetura de Testes
 
-**Princípios**:
-- **Pirâmide de testes** invertida para contexto web: base sólida de unitários/integração, API para contratos, E2E para jornadas críticas
-- **Rastreabilidade total**: 4 riscos (RSK-01 a RSK-04) → modelagem (Tabela Decisão, Transição Estados, Valor Limite) → casos em 4 camadas
-- **Automação confiável**: isolamento de cookies (JWT stateless), idempotência de massa de dados, `BrowserContext` por teste, seletores `data-testid`
+- **Estratégia em Camadas:** Base sólida de testes unitários e de integração no backend (JUnit 5 + MockMvc), validação de contratos e permissões na camada de API REST (Postman + Newman) e cobertura das jornadas críticas na interface Web (Playwright + Pytest).
+- **Rastreabilidade de Ponta a Ponta:** 4 riscos mapeados (`RSK-01` a `RSK-04`) → modelagem caixa-preta (Tabela de Decisão RBAC, Transição de Estados e Análise de Valor Limite) → casos de teste manuais e automatizados.
+- **Automação Confiável:** Isolamento de cookies (`JSESSIONID`) para testes JWT *stateless*, massa de dados dinâmica com timestamps para idempotência, isolamento de `BrowserContext` por teste e seletores resilientes baseados em `data-testid`.
 
 ---
 
-## Demonstrativos (GIFs)
+## Demonstrativos das Suítes Automatizadas
 
-| Demonstrativo | Descrição | Arquivo |
-|---------------|-----------|---------|
-| Automação E2E Playwright | Execução completa dos 6 testes E2E (headless) | `assets/01-automacao-e2e-playwright.gif` |
-| Automação API Newman | Execução da collection Postman com 14 testes | `assets/02-automacao-api-newman.gif` |
-| Relatórios de Execução | Relatórios HTML (Newman htmlextra + Pytest HTML) | `assets/03-relatorios-execucao.gif` |
+### 1. Automação Web End-to-End (Playwright + Pytest + Page Object Model)
+![Automação E2E Playwright](assets/01-automacao-e2e-playwright.gif)
 
+### 2. Automação de API REST (Postman + Newman CLI)
+![Automação API Newman](assets/02-automacao-api-newman.gif)
 
+### 3. Relatórios Visuais de Execução (HTML)
+![Relatórios de Execução](assets/03-relatorios-execucao.gif)
+
+---
 
 ## Árvore de Diretórios
 
-```
+```text
 AccessGuard-QA-Portfolio/
 ├── 01-testes-manuais-e-plano/
-│   └── README.md                    # Plano de testes, riscos, modelagem, 10 casos manuais
+│   └── README.md                             # Plano de testes, riscos, modelagem e 10 casos manuais
 ├── 02-testes-api-postman/
-│   ├── AccessGuard_Postman_Collection.json   # Collection v2.1 (14 testes)
+│   ├── AccessGuard_Postman_Collection.json   # Collection v2.1 (14 casos de teste)
 │   ├── AccessGuard_Environment.json          # Variáveis de ambiente
-│   ├── run-newman.js                         # Runner customizado (RejectStore CookieJar)
-│   ├── relatorio-newman.html                 # Relatório HTML (gerado)
+│   ├── run-newman.js                         # Runner customizado com isolamento de cookies (RejectStore)
+│   ├── relatorio-newman.html                 # Relatório HTML gerado pelo Newman
 │   └── README.md                             # Documentação da suíte API
 ├── 03-automacao-e2e/
-│   ├── requirements.txt              # Dependências Python
-│   ├── pytest.ini                   # Configuração Pytest
-│   ├── conftest.py                  # Fixtures (browser→context→page isolado)
-│   ├── pages/                       # Page Objects (POM)
-│   │   ├── __init__.py
+│   ├── requirements.txt                      # Dependências Python
+│   ├── pytest.ini                            # Configuração Pytest e geração de relatório HTML
+│   ├── conftest.py                           # Fixtures (browser → context → page isolado)
+│   ├── pages/                                # Camada Page Objects (POM)
 │   │   ├── base_page.py
 │   │   ├── login_page.py
 │   │   ├── dashboard_page.py
 │   │   ├── usuarios_page.py
 │   │   └── auditoria_page.py
 │   ├── tests/
-│   │   ├── test_login.py            # CT-E2E-001, CT-E2E-002
-│   │   ├── test_rbac.py             # CT-E2E-003a, CT-E2E-003b
-│   │   ├── test_brute_force.py      # CT-E2E-004 (fluxo complexo)
-│   │   └── test_auditoria.py        # CT-E2E-005
-│   ├── relatorio_e2e.html           # Relatório HTML auto-contido
-│   └── README.md                    # Documentação da suíte E2E
+│   │   ├── test_login.py                     # CT-E2E-001, CT-E2E-002
+│   │   ├── test_rbac.py                      # CT-E2E-003 (bloqueio de menus e rota 403)
+│   │   ├── test_brute_force.py               # CT-E2E-004 (fluxo completo de bloqueio e desbloqueio)
+│   │   └── test_auditoria.py                 # CT-E2E-005 (filtros de auditoria e logout CSRF)
+│   ├── relatorio_e2e.html                    # Relatório HTML autocontido
+│   └── README.md                             # Documentação da suíte E2E
 ├── 04-bugs-e-relatorios/
-│   ├── BUGS_REPORTADOS.md           # 5 bugs documentados formalmente
-│   └── RELATORIO_CONCLUSAO_TESTES.md # Este relatório consolidado
-├── assets/                          # GIFs demonstrativos (ver seção acima)
-└── README.md                        # Este arquivo
+│   ├── BUGS_REPORTADOS.md                    # 5 defeitos documentados formalmente
+│   └── RELATORIO_CONCLUSAO_TESTES.md         # Relatório consolidado e lições técnicas
+├── assets/                                   # GIFs demonstrativos das execuções
+└── README.md                                 # Documentação principal do portfólio
 ```
 
 ---
 
 ## Métricas Consolidadas de Testes
 
-| Camada | Ferramenta | Casos | Assertions | Status | Tempo (approx) |
-|--------|------------|-------|------------|:------:|----------------|
-| **Backend Unit/Integration** | JUnit 5 + MockMvc | 37 | ~180 | ✅ 100% | 45s |
-| **Manuais (Caixa-Preta)** | Checklist executado | 10 | — | ✅ 100% | 25 min |
-| **API REST** | Postman/Newman | 14 | 60 | ✅ 100% | 12s |
-| **Web E2E** | Pytest + Playwright | 6 | ~45 | ✅ 100% | 35s |
-| **TOTAL** | — | **67** | **~285** | **✅ 100%** | **~2 min** |
-
-**Cobertura de Código (JaCoCo)**: ~82% linhas • ~78% branches  
-**Defeitos Encontrados**: 5 (todos corrigidos e validados regressivamente)  
-**Flakiness**: 0% após estabilização
+| Camada | Ferramenta | Casos | Asserções | Status | Tempo Aprox. |
+|--------|------------|:-----:|:---------:|:------:|:------------:|
+| **Backend Unit/Integration** | JUnit 5 + MockMvc | 37 | ~180 | ✅ 100% | ~45s |
+| **Manuais (Caixa-Preta)** | Execução Exploratória & Roteiro | 10 | — | ✅ 100% | ~25 min |
+| **API REST** | Postman + Newman CLI | 14 | 60 | ✅ 100% | ~12s |
+| **Web E2E** | Pytest + Playwright (POM) | 6 | ~45 | ✅ 100% | ~35s |
+| **TOTAL** | — | **67** | **~285** | **✅ 100%** | — |
 
 ---
 
 ## Resumo dos 5 Bugs Documentados
 
-| ID | Título | Severidade | Causa Raiz | Correção |
-|----|--------|:----------:|------------|----------|
-| **BUG-001** | Falha CSRF no `/logout` (GET vs POST) | Alta | Link `<a>` ao invés de `<form method="post">` com `_csrf` | Formulário POST com token CSRF |
-| **BUG-002** | `rawPassword cannot be null` ao editar usuário | Crítica | `passwordEncoder.encode(null)` sem checar campo vazio | Validação condicional no service |
-| **BUG-003** | Erro tipo nulo no PostgreSQL ao filtrar auditoria | Alta | Query dinâmica gerava predicate com `null` sem cast | Predicates apenas para valores não-nulos |
-| **BUG-004** | Duplicidade `LOGIN_FALHA` na auditoria | Média | Dois publicadores: `BruteForceAuthProvider` + `AuthAuditListener` | Centralizado no listener único |
-| **BUG-005** | Ausência botão desbloqueio na listagem web | Média | Template só tinha "Editar/Excluir"; endpoint existia só na API | Botão condicional com POST CSRF |
+| ID | Título | Severidade | Causa Raiz | Status / Resolução |
+|----|--------|:----------:|------------|--------------------|
+| **BUG-001** | Falha CSRF no `/logout` (`403 Forbidden`) | Alta | Link `<a>` (`GET`) ao invés de formulário `POST` com `_csrf` | Corrigido (formulário `POST` com token CSRF) |
+| **BUG-002** | `rawPassword cannot be null` ao editar usuário | Crítica | `passwordEncoder.encode(null)` chamado sem validar campo vazio | Corrigido (validação condicional no controller/service) |
+| **BUG-003** | Erro de tipo nulo no PostgreSQL ao filtrar auditoria | Alta | Query JPA com parâmetros nulos sem tipagem explícita | Corrigido (filtros dinâmicos via `Specification`) |
+| **BUG-004** | Duplicidade de `LOGIN_FALHA` na trilha de auditoria | Média | Evento registrado simultaneamente no Provider e no Listener | Corrigido (removido listener duplicado) |
+| **BUG-005** | Ausência de botão de desbloqueio rápido na listagem web | Média | Template web exibe apenas "Editar/Excluir" na tabela | Documentado (contorno via edição de status ou API) |
 
-> Detalhes completos: [`04-bugs-e-relatorios/BUGS_REPORTADOS.md`](04-bugs-e-relatorios/BUGS_REPORTADOS.md)
+> Detalhes completos, passos para reprodução e evidências: [`04-bugs-e-relatorios/BUGS_REPORTADOS.md`](04-bugs-e-relatorios/BUGS_REPORTADOS.md)
 
 ---
 
@@ -96,116 +93,88 @@ AccessGuard-QA-Portfolio/
 
 ### Pré-requisitos Globais
 
-| Ferramenta | Versão Mínima | Instalação |
-|------------|---------------|------------|
-| **Java** | 21 | `sudo apt install openjdk-21-jdk` / [Adoptium](https://adoptium.net/) |
-| **Maven** | 3.9+ | Wrapper incluído (`./mvnw`) |
-| **PostgreSQL** | 16 | `docker run -d -p 5432:5432 -e POSTGRES_DB=accessguard -e POSTGRES_USER=ag -e POSTGRES_PASSWORD=ag postgres:16` |
+| Ferramenta | Versão Mínima | Instalação (Linux Mint / Ubuntu) |
+|------------|:-------------:|----------------------------------|
+| **Java** | 21 | `sudo apt install openjdk-21-jdk` |
+| **Docker & Compose** | Latest | [docs.docker.com](https://docs.docker.com/) |
 | **Node.js** | 18+ | [nodejs.org](https://nodejs.org/) |
 | **Newman + Reporter** | Latest | `npm install -g newman newman-reporter-htmlextra` |
-| **Python** | 3.11+ | `sudo apt install python3.11 python3.11-venv` |
+| **Python** | 3.11+ | `sudo apt install python3 python3-venv` |
 | **Playwright** | Latest | `playwright install chromium` (após `pip install`) |
 
 ---
 
-### 1. Subir o AccessGuard (Backend)
+### 1. Subir o AccessGuard (Aplicação Alvo)
 
 ```bash
-# Clonar o projeto AccessGuard (repositório separado - não incluso neste portfolio)
-git clone <url-do-accessguard>
-cd accessguard
+# Clonar o repositório da aplicação
+git clone https://github.com/igoorpy/AccessGuard.git
+cd AccessGuard
 
-# Configurar banco (application.yml ou application-local.yml)
-# spring.datasource.url=jdbc:postgresql://localhost:5432/accessguard
-# spring.datasource.username=ag
-# spring.datasource.password=ag
+# Subir o banco de dados PostgreSQL via Docker Compose
+docker compose up -d
 
-# Compilar e rodar
+# Iniciar a aplicação Spring Boot
 ./mvnw spring-boot:run
-# Aplicação disponível em http://localhost:8080
-# Usuários padrão (DataInitializer):
-#   admin@accessguard.com   / Admin@123   (ADMIN)
-#   auditor@accessguard.com / Auditor@123 (AUDITOR)
-#   colab@accessguard.com   / Colab@123   (COLABORADOR)
 ```
+
+- **Interface Web:** `http://localhost:8080`
+- **Swagger UI:** `http://localhost:8080/swagger-ui.html`
+- **Credenciais padrão:** `admin@accessguard.com` / `Admin@123`, `auditor@accessguard.com` / `Auditor@123`, `colab@accessguard.com` / `Colab@123`
 
 ---
 
-### 2. Executar Testes Unitários / Integração (Camada 1)
+### 2. Executar Testes Backend (Camada 1)
 
 ```bash
-cd accessguard
-./mvnw test
-# Relatório JaCoCo: target/site/jacoco/index.html
+cd AccessGuard
+./mvnw clean test
 ```
 
 ---
 
 ### 3. Executar Testes Manuais (Camada 2)
 
-```bash
-# Consultar: 01-testes-manuais-e-plano/README.md
-# Executar 10 cenários (CT-MAN-001 a CT-MAN-010) via navegador em http://localhost:8080
-```
+Consultar o roteiro completo em [`01-testes-manuais-e-plano/README.md`](01-testes-manuais-e-plano/README.md) e executar os 10 cenários (`CT-MAN-001` a `CT-MAN-010`) via navegador em `http://localhost:8080`.
 
 ---
 
 ### 4. Executar Testes API REST — Postman/Newman (Camada 3)
 
 ```bash
-cd 02-testes-api-postman
+cd AccessGuard-QA-Portfolio/02-testes-api-postman
 
-# Opção 1: Runner customizado (recomendado - rejeita cookies automaticamente)
+# Executar via runner customizado (isola cookies JSESSIONID para validação JWT stateless)
 node run-newman.js -r cli,htmlextra --reporter-htmlextra-export relatorio-newman.html
 
-# Opção 2: CLI direta com cookie-jar vazio
-echo '{"cookies":[]}' > empty-cookiejar.json
-newman run AccessGuard_Postman_Collection.json \
-  -e AccessGuard_Environment.json \
-  --cookie-jar empty-cookiejar.json \
-  -r cli,htmlextra \
-  --reporter-htmlextra-export relatorio-newman.html
-
-# Abrir relatório
-xdg-open relatorio-newman.html  # Linux
-open relatorio-newman.html       # macOS
-start relatorio-newman.html      # Windows
+# Abrir relatório gerado
+xdg-open relatorio-newman.html
 ```
-
-**Validação de sucesso**: 20 requests • 60 assertions • 0 falhas • 14 testes passando
 
 ---
 
 ### 5. Executar Automação Web E2E — Pytest + Playwright (Camada 4)
 
 ```bash
-cd 03-automacao-e2e
+cd AccessGuard-QA-Portfolio/03-automacao-e2e
 
 # 1. Criar e ativar ambiente virtual
-python -m venv .venv
-source .venv/bin/activate  # Linux/macOS
-# .venv\Scripts\activate   # Windows
+python3 -m venv .venv
+source .venv/bin/activate
 
-# 2. Instalar dependências
+# 2. Instalar dependências e navegador Chromium
 pip install -r requirements.txt
 playwright install chromium
 
-# 3. Executar todos os testes (headless, com relatório HTML)
+# 3. Executar todos os testes em modo headless com relatório HTML
 pytest -v --html=relatorio_e2e.html --self-contained-html
 
-# 4. Executar teste específico
-pytest tests/test_brute_force.py -v --html=relatorio_e2e.html --self-contained-html
+# 4. Opcional: executar acompanhando o navegador na tela
+HEADLESS=false pytest -v
 
-# 5. Modo headed (ver navegador)
-HEADLESS=false pytest tests/ -v
-
-# Abrir relatório
-xdg-open relatorio_e2e.html  # Linux
-open relatorio_e2e.html       # macOS
-start relatorio_e2e.html      # Windows
+# Abrir relatório gerado
+xdg-open relatorio_e2e.html
 ```
-
-**Validação de sucesso**: 6 testes passando • 0 falhas • relatório HTML auto-contido gerado
 
 ---
 
@@ -213,27 +182,20 @@ start relatorio_e2e.html      # Windows
 
 | Categoria | Stack |
 |-----------|-------|
-| **Backend (SUT)** | Spring Boot 3.3.2, Java 21, Spring Security 6, Spring Data JPA, PostgreSQL 16, Thymeleaf |
-| **Testes Unit/Int** | JUnit 5, MockMvc, Mockito, AssertJ, Testcontainers, JaCoCo |
-| **Testes API** | Postman Collection v2.1, Newman CLI, newman-reporter-htmlextra, Custom CookieJar (RejectStore) |
-| **Testes E2E** | Pytest 8, Playwright Python, Pytest-HTML, Page Object Model, data-testid selectors |
-| **Documentação** | Markdown, Mermaid (diagramas), HTML Reports |
-| **CI/CD Ready** | GitHub Actions / GitLab CI compatible (todas suítes headless, idempotentes) |
+| **Aplicação Alvo (SUT)** | Java 21, Spring Boot 3.3.2, Spring Security 6, Spring Data JPA, PostgreSQL 16, Flyway, Thymeleaf |
+| **Testes Backend** | JUnit 5, Spring Security Test, MockMvc, AssertJ, H2 Database |
+| **Testes API REST** | Postman Collection v2.1, Newman CLI, `newman-reporter-htmlextra`, Custom CookieJar (`RejectStore`) |
+| **Testes Web E2E** | Python 3, Pytest, Playwright, `pytest-html`, Page Object Model (`data-testid`) |
+| **Documentação** | Markdown, Relatórios HTML autocontidos |
 
 ---
 
 ## Autor
 
-**Igor** — Portfólio de QA demonstrando competências em:
-- Estratégia de testes em camadas (Pirâmide / Diamante)
-- Modelagem de testes caixa-preta (Tabela Decisão, Transição Estados, Valor Limite)
-- Automação API REST (Postman/Newman com isolamento de cookies JWT)
-- Automação Web E2E (Playwright + Pytest com POM estrito e isolamento de contexto)
-- Relatórios de bugs formais e relatórios de execução consolidados
-- Boas práticas: idempotência, isolamento, seletores estáveis, CI/CD readiness
+**Igor** — [@igoorpy](https://github.com/igoorpy)
 
 ---
 
 ## Licença
 
-Este portfólio é para fins demonstrativos e educacionais. O código do sistema AccessGuard (SUT) reside em repositório separado.
+Este portfólio tem finalidade educacional e demonstrativa. O código-fonte da aplicação avaliada encontra-se no repositório [AccessGuard](https://github.com/igoorpy/AccessGuard).
